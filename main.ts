@@ -156,11 +156,15 @@ rl.on("line", (line: string) => {
       slots -= 1;
     }
 
-    // Activity pacing toward ~14 fills per 72 bars: probe the 6h leader.
+    // Activity pacing toward ~14 fills per 72 bars: probe the 6h leader,
+    // but never stack a probe on a symbol already ordered this bar.
     const paceNeed = (14 * (bar + 1)) / 72;
     if (bar >= 6 && fills + orders.length < paceNeed && held.size < 4) {
+      const ordered = new Set(
+        (orders as { symbol: string }[]).map((o) => o.symbol),
+      );
       const ranked = symbols
-        .filter((s) => !held.has(s))
+        .filter((s) => !held.has(s) && !ordered.has(s))
         .sort((x, y) => ret(y, 6) - ret(x, 6));
       if (ranked.length) buy(ranked[0], 0.12, "probe");
     }
